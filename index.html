@@ -7,7 +7,7 @@
 #voiceLibrary{position:absolute;inset:0;z-index:7;display:grid;place-items:center;padding:20px;background:#0b1322de;backdrop-filter:blur(6px)}#voiceLibrary[hidden]{display:none}#voiceLibrary .paper{width:min(100%,440px);max-height:82vh;overflow:auto;text-align:left;padding:24px}#voiceLibrary h2{font-size:25px}#voiceLibrary button{border:0;border-radius:18px;background:#713d42;color:white;padding:9px 13px;cursor:pointer;font:12px system-ui}#voiceClips button{display:block;text-align:left;width:100%;border-radius:10px;margin:6px 0;padding:10px;line-height:1.5;background:#e4d4bc;color:#713d42}#voiceClips button small{display:block;opacity:.75;font-size:10px;margin-bottom:3px}#libraryDialogue{margin:12px 0;padding:12px;border:1px solid #713d4240;border-radius:10px;background:#fff7e8;font:14px/1.7 system-ui}#libraryDialogue[hidden]{display:none}#librarySpeaker,#libraryVoiceHint{display:block;font-size:12px}#libraryWords{margin:4px 0}</style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/"}}</script></head>
 <body><div id="stage"></div><div class="ui"><div class="top"><div><div class="eyebrow">✳ WINTER ATELIER · No. 01</div><h1 class="heading">Christmas<br>Village</h1><div class="sub">雪之小鎮 · 羊毛氈冬日物語</div></div><div class="count"><small>HOMES LIT</small><div class="num"><span id="n">0</span>/10</div><div class="dots" id="dots"></div><div id="orderline">點燈順序：—</div></div></div><div class="bottom"><div class="hint">拖曳旋轉 · 雙指縮放 · 點亮房屋<br>輕觸雲朵飄雪，點擊聖誕樹收集禮物</div><div id="eventline">小鎮的居民正等待第一盞燈</div><div class="controls"><button id="music">♫ 開啟聲音</button><button id="voice" title="角色語音，依裝置已安裝的自然聲線">語音：開</button><button id="snow">❄ 下雪</button><button id="view">◎ 視角</button><button id="reset">↻ 重來</button><button id="wish" hidden>✧ 祝福</button><button id="book">▤ 手札</button></div></div></div><div class="toast" id="toast"></div><div id="dialogue" hidden aria-live="polite"><div id="speaker"></div><div id="words"></div><div id="voicehint" style="font-size:10px;color:#ccb996;margin-top:4px"></div></div><div id="journal" hidden><div class="paper"><div class="eyebrow" style="color:#9e7652">WINTER JOURNAL</div><h2>冬日手札</h2><div id="discoveries"></div><div id="entries"></div><button id="voicepreview" style="margin-right:8px">角色語音庫</button><button id="bookclose">返回小鎮</button></div></div><div id="voiceLibrary" hidden><div class="paper"><div class="eyebrow" style="color:#9e7652">WINTER VOICE ARCHIVE</div><h2>角色語音庫</h2><p id="packStatus" style="font:12px/1.6 system-ui"></p><label for="voiceCharacter" style="font:12px system-ui">選擇角色</label><select id="voiceCharacter" style="display:block;width:100%;padding:10px;margin:6px 0;border-radius:8px;font:14px system-ui"></select><p style="font:12px/1.6 system-ui">語音會朗讀下方的完整台詞；有相符的錄音時優先播放錄音。</p><div id="libraryDialogue" hidden aria-live="polite"><strong id="librarySpeaker"></strong><div id="libraryWords"></div><small id="libraryVoiceHint"></small></div><div id="voiceClips"></div><div style="margin-top:15px;font:12px/1.6 system-ui">可載入自有或獲授權的角色語音包（JSON 與 MP3、WAV 或 OGG 音檔）。</div><input type="file" id="voiceImport" multiple accept=".json,.mp3,.wav,.ogg,.m4a,.opus" hidden><button id="voiceImportButton">匯入語音包</button> <button id="voiceLibraryClose">返回</button></div></div><div class="letter" id="letter" hidden><div class="paper"><div class="eyebrow" style="color:#9e7652">A LETTER FROM THE VILLAGE</div><h2>Merry Christmas</h2><p>當第十盞燈亮起，冬夜也有了溫度。<br>願你在每個平凡的日子裡，<br>都能遇見值得珍惜的小小幸福。<br>願所有遠方的夢，都能慢慢抵達。</p><button id="close">回到小鎮</button></div></div><div class="loading" id="loading">正在點亮冬日世界…</div>
 <script type="module">
-import * as T from 'three';import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import * as T from 'three';import {OrbitControls} from 'three/addons/controls/OrbitControls.js';import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 const $=id=>document.getElementById(id), rand=(a,b)=>a+Math.random()*(b-a);
 const scene=new T.Scene();scene.background=new T.Color(0x101a2b);scene.fog=new T.FogExp2(0x101a2b,.016);
 const camera=new T.PerspectiveCamera(39,innerWidth/innerHeight,.1,100);
@@ -83,7 +83,44 @@ function renderJournal(){const d=$('discoveries'),e=$('entries');d.replaceChildr
 $('book').onclick=()=>{renderJournal();$('journal').hidden=false};$('bookclose').onclick=()=>$('journal').hidden=true;
 function label(text,scale=1){const cv=document.createElement('canvas');cv.width=256;cv.height=80;const cx=cv.getContext('2d');cx.fillStyle='#182437e8';cx.beginPath();cx.roundRect(6,6,244,68,28);cx.fill();cx.strokeStyle='#e8cb8e';cx.lineWidth=3;cx.stroke();cx.fillStyle='#ffedca';cx.font='bold 34px sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(text,128,42,226);const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;const s=new T.Sprite(new T.SpriteMaterial({map:t,transparent:true,depthWrite:false}));s.scale.set(scale,scale*.3125,1);return s}
 houses.forEach((h,i)=>{const badge=label(String(i+1).padStart(2,'0'),.93);badge.position.set(0,2.65,0);h.g.add(badge)});
-const characterMats={cream:mat(0xece4d8),skin:mat(0xe5bc9d),ink:mat(0x26303b),red:mat(0xb64b55),green:mat(0x438d72),brown:mat(0x946b4f),blue:mat(0xa1c9d5),orange:mat(0xdf965c),purple:mat(0x9a83b7)};
+// ---- Wool-felt kit: soft fibre bump + fabric sheen, glossy bead eyes, tapered felt tubes ----
+const FELT_BUMP=2.2;
+const feltBall=new T.SphereGeometry(1,26,18),feltBead=new T.SphereGeometry(1,12,9);
+function feltFibres(base,light,dark,colour){let seed=20261209;const r=(lo,hi)=>{seed=(seed*1664525+1013904223)>>>0;return lo+seed/4294967296*(hi-lo)};const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,512,512);for(let i=0;i<30000;i++){const px=r(0,512),py=r(0,512),a=r(0,6.28),l=r(3,11),w=r(.6,1.5),k=r(0,1)<.5,al=r(0,1);x.strokeStyle=k?'rgba(255,255,255,'+(light[0]+al*(light[1]-light[0]))+')':'rgba(25,25,25,'+(dark[0]+al*(dark[1]-dark[0]))+')';x.lineWidth=w;x.beginPath();x.moveTo(px,py);x.bezierCurveTo(px+Math.cos(a+1.6)*l*.5,py+Math.sin(a+1.6)*l*.5,px+Math.cos(a-1.2)*l*.7,py+Math.sin(a-1.2)*l*.7,px+Math.cos(a)*l,py+Math.sin(a)*l);x.stroke()}const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(3,2);t.anisotropy=4;if(colour)t.colorSpace=T.SRGBColorSpace;return t}
+const feltFiber=feltFibres('#8a8a8a',[.10,.34],[.10,.34]),feltGrain=feltFibres('#f2f2f2',[.25,.6],[.04,.13],true);
+const feltCache=new Map();
+function felt(color,sheen=1){const k=color+'/'+sheen;if(!feltCache.has(k)){const c=new T.Color(color);feltCache.set(k,new T.MeshPhysicalMaterial({color:c,roughness:1,metalness:0,sheen,sheenRoughness:.75,sheenColor:c.clone().lerp(new T.Color(0xffffff),.6),map:feltGrain,bumpMap:feltFiber,bumpScale:FELT_BUMP}));feltCache.get(k).color.multiplyScalar(1.12)}return feltCache.get(k)}
+const beadMat=new T.MeshPhysicalMaterial({color:0x16171d,roughness:.22,clearcoat:1,clearcoatRoughness:.05}),glintMat=new T.MeshBasicMaterial({color:0xffffff});
+function beadEye(parent,x,y,z,r,ry=0){const e=new T.Group();e.position.set(x,y,z);e.rotation.y=ry;parent.add(e);mesh(feltBall,beadMat,e,0,0,0,r,r*1.1,r*.72);for(const [gx,gy,gs] of [[-.3,.36,.27],[.3,-.3,.12]]){const o=mesh(feltBead,glintMat,e,r*gx,r*gy,r*.62,r*gs);o.castShadow=false}return e}
+function feltSmile(parent,material,x,y,z,r,tube=.013,arc=Math.PI*.78){const o=mesh(new T.TorusGeometry(r,tube,8,20,arc),material,parent,x,y,z);o.rotation.z=Math.PI+(Math.PI-arc)/2;o.castShadow=false;return o}
+function feltTube(points,r0,r1,seg=26,rad=16){const curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));const geo=new T.TubeGeometry(curve,seg,1,rad,false),pos=geo.attributes.position,v=new T.Vector3(),c=new T.Vector3();for(let i=0;i<=seg;i++){const t=i/seg,r=r0+(r1-r0)*Math.pow(t,.85);curve.getPointAt(t,c);for(let j=0;j<=rad;j++){const k=i*(rad+1)+j;v.fromBufferAttribute(pos,k).sub(c).multiplyScalar(r).add(c);pos.setXYZ(k,v.x,v.y,v.z)}}geo.computeVertexNormals();return {geo,end:curve.getPointAt(1)}}
+// Bake a felt character's static pieces into one mesh per material (per moving part) to keep draw calls low on phones.
+function feltCompact(root,pivots){root.updateMatrixWorld(true);const buckets=new Map(),inv=new Map(),dead=[];const owner=o=>{let p=o.parent;while(p&&p!==root&&!pivots.includes(p))p=p.parent;return p||root};root.traverse(o=>{if(!o.isMesh)return;const own=owner(o);if(!inv.has(own))inv.set(own,own.matrixWorld.clone().invert());const key=own.uuid+o.material.uuid+o.castShadow;if(!buckets.has(key))buckets.set(key,{own,material:o.material,cast:o.castShadow,list:[]});const geo=o.geometry.clone();for(const k of Object.keys(geo.attributes))if(k!=='position'&&k!=='normal'&&k!=='uv')geo.deleteAttribute(k);geo.applyMatrix4(new T.Matrix4().multiplyMatrices(inv.get(own),o.matrixWorld));buckets.get(key).list.push(geo);dead.push(o)});for(const o of dead)o.parent.remove(o);for(const {own,material,cast,list} of buckets.values()){const merged=new T.Mesh(mergeGeometries(list),material);merged.castShadow=cast;merged.receiveShadow=true;own.add(merged);list.forEach(g=>g.dispose())}}
+// Shared felt modelling helpers (used by every visitor and the sleigh reindeer).
+function fP(parent,material,x,y,z,sx,sy=sx,sz=sx,rx=0,ry=0,rz=0){const o=mesh(Math.max(sx,sy,sz)<.06?feltBead:feltBall,material,parent,x,y,z,sx,sy,sz);o.rotation.set(rx,ry,rz);return o}
+function fG(parent,x,y,z){const o=new T.Group();o.position.set(x,y,z);parent.add(o);return o}
+function fFront(rx,ry,rz,x,y){return rz*Math.sqrt(Math.max(0,1-(x/rx)**2-(y/ry)**2))}
+function fTube(parent,material,pts,r0,r1,tip=0){const t=feltTube(pts,r0,r1);mesh(t.geo,material,parent,0,0,0);if(tip)fP(parent,material,t.end.x,t.end.y,t.end.z,tip);return t.end}
+function arcEye(parent,material,x,y,z,r,ry=0){const o=mesh(new T.TorusGeometry(r,.013,8,16,Math.PI*.8),material,parent,x,y,z);o.rotation.set(0,ry,Math.PI*.1);o.castShadow=false;return o}
+function feltScarf(parent,material,y,rx,rz,tail=true,z=0){const s=mesh(new T.TorusGeometry(1,.075,10,36),material,parent,0,y,z);s.scale.set(rx,rz,1.15);s.rotation.x=Math.PI/2;if(tail){const e=fP(parent,material,rx*.45,y-.16,z+rz*.95,.075,.15,.04,.15,0,.25);e.rotation.z=.18}return s}
+// Reindeer: 栗栗 the visitor and the four sleigh reindeer share this felt model.
+function feltDeer(root,legs,{visitor=false}={}){const fur=felt(0x9a6a4a),tan=felt(0xe8cfa8,.7),antler=felt(0xd9b98a,.6),hoof=felt(0x4a3730,.4),pink=felt(0xf09a98,.5),red=felt(0xc8353f),gold=felt(0xe6bd5e,.6),nose=visitor?felt(0xd8343f,.8):felt(0x4b3330,.4);
+fP(root,fur,0,.52,0,.30,.27,.40);fP(root,fur,0,.74,.25,.22,.26,.21);fP(root,tan,0,.50,.10,.22,.15,.30);fP(root,felt(0xfaf6ee),0,.62,-.40,.085);
+for(const [dx,dz] of [[-1,1],[1,1],[-1,-1],[1,-1]]){const L=fG(root,dx*.16,.42,dz*.24);fP(L,fur,0,-.15,0,.075,.17,.075);fP(L,hoof,0,-.33,.015,.085,.06,.095);legs.push(L)}
+const H=fG(root,0,1.04,.40);fP(H,fur,0,0,0,.30,.28,.28);fP(H,tan,0,-.09,.21,.17,.13,.12);fP(H,nose,0,-.04,.335,.062);
+for(const d of [-1,1]){beadEye(H,d*.125,.06,.245,.045,d*.42);fP(H,pink,d*.2,-.05,.2,.05,.032,.02,0,d*.8,0);
+const ear=fP(H,fur,d*.29,.10,-.04,.12,.055,.07,0,d*.25,-d*.45);fP(H,tan,d*.3,.1,-.005,.075,.03,.03,0,d*.25,-d*.45);
+fTube(H,antler,[[d*.10,.22,-.06],[d*.17,.44,-.09],[d*.30,.58,-.12]],.045,.025,.026);fTube(H,antler,[[d*.16,.38,-.08],[d*.09,.53,-.01]],.032,.02,.021)}
+feltScarf(root,red,.84,.2,.19,visitor,.27);fP(root,gold,0,.76,.47,visitor?.05:.055)}
+function feltFox(root,legs){const fur=felt(0xe3e8ee),white=felt(0xfdfcf8,.6),grey=felt(0x9aa5b4),dark=felt(0x4a4f5a,.4),pink=felt(0xf2a4ab,.5),scarf=felt(0x3f5f9a);
+fP(root,fur,0,.48,0,.25,.24,.36);fP(root,white,0,.62,.22,.2,.24,.17);
+for(const [dx,dz] of [[-1,1],[1,1],[-1,-1],[1,-1]]){const L=fG(root,dx*.14,.38,dz*.22);fP(L,fur,0,-.13,0,.06,.15,.06);fP(L,grey,0,-.29,.015,.07,.06,.085);legs.push(L)}
+const tip=fTube(root,grey,[[0,.52,-.28],[0,.62,-.55],[.06,.86,-.66],[.18,1.06,-.58]],.15,.11);fP(root,white,tip.x,tip.y,tip.z,.12,.14,.12);
+const H=fG(root,0,.92,.32);fP(H,fur,0,0,0,.28,.25,.25);fP(H,white,0,-.07,.19,.13,.10,.15);fP(H,dark,0,-.035,.335,.04,.032,.03);
+for(const d of [-1,1]){fP(H,white,d*.17,-.08,.11,.13,.1,.12);beadEye(H,d*.11,.035,.215,.042,d*.45);fP(H,fur,d*.11,.07,.222,.056,.026,.032,0,d*.45,0);fP(H,pink,d*.17,-.04,.19,.04,.025,.015,0,d*.8,0);
+fTube(H,grey,[[d*.13,.17,-.03],[d*.19,.32,-.05],[d*.23,.44,-.07]],.10,.018,.02);fP(H,white,d*.165,.25,.0,.05,.08,.02,0,0,-d*.25)}
+feltSmile(H,dark,0,-.105,.31,.035,.01);feltScarf(root,scarf,.74,.18,.17,true,.22)}
+const characterMats={cream:felt(0xece4d8),skin:felt(0xe5bc9d),ink:felt(0x26303b),red:felt(0xb64b55),green:felt(0x438d72),brown:felt(0x946b4f),blue:felt(0xa1c9d5),orange:felt(0xdf965c),purple:felt(0x9a83b7)};
 const m=characterMats;
 function buildActor(kind){const g=new T.Group(),body=new T.Group();g.add(body);const legs=[];const arms=[];const b=(material,x,y,z,sx,sy=sx,sz=sx)=>mesh(sphere,material,body,x,y,z,sx,sy,sz);const cone=(material,x,y,z,r,h)=>mesh(new T.ConeGeometry(r,h,16),material,body,x,y,z);
 function eyes(y,z,spacing=.15){for(const d of [-1,1])b(m.ink,d*spacing,y,z,.046,.055,.037)}
@@ -91,7 +128,7 @@ function feet(material,x,y,z){const foot=b(material,x,y,z,.14,.13,.25);legs.push
 function humanoid(coat,head=m.skin,large=false){const s=large?1.28:1;for(const d of [-1,1]){feet(m.ink,d*.18*s,.16*s,.09);const arm=b(coat,d*.43*s,.76*s,.04,.15*s,.36*s,.17*s);arm.rotation.z=d*.35;arms.push(arm)}b(coat,0,.64*s,0,.43*s,.49*s,.35*s);b(head,0,1.27*s,.035,.34*s,.34*s,.32*s);eyes(1.30*s,.32*s,.13*s)}
 if(kind==='fairy'){
 // Lumi: hand-crafted wool-felt chibi, modelled in real-time 3D.
-const lilac=mat(0xc6a6e6,.085),deep=mat(0x9d7ac7,.075),pale=mat(0xe4ccf3,.07),cream=mat(0xfff1dc,.085),peach=mat(0xffd5bd,.035),blush=mat(0xe9a0a0,.025),iris= new T.MeshStandardMaterial({color:0x79509f,roughness:.25}),pupil=new T.MeshStandardMaterial({color:0x39264e,roughness:.24}),white=new T.MeshStandardMaterial({color:0xfff8f2,roughness:.32}),mouth=mat(0xa85768,.015),shine=new T.MeshStandardMaterial({color:0xffdfa0,emissive:0xffc773,emissiveIntensity:1.4,roughness:.65});
+const lilac=felt(0xc6a6e6),deep=felt(0x9d7ac7),pale=felt(0xe4ccf3),cream=felt(0xfff1dc),peach=felt(0xffd5bd,.6),blush=felt(0xe9a0a0,.5),iris= new T.MeshStandardMaterial({color:0x79509f,roughness:.25}),pupil=new T.MeshStandardMaterial({color:0x39264e,roughness:.24}),white=new T.MeshStandardMaterial({color:0xfff8f2,roughness:.32}),mouth=felt(0xa85768,.3),shine=new T.MeshStandardMaterial({color:0xffdfa0,emissive:0xffc773,emissiveIntensity:1.4,roughness:.65});
 const shape=new T.Shape();for(let j=0;j<10;j++){const a=Math.PI/2+j*Math.PI/5,r=j%2?.46:1;const x=Math.cos(a)*r,y=Math.sin(a)*r;j?shape.lineTo(x,y):shape.moveTo(x,y)}shape.closePath();const sg=new T.ExtrudeGeometry(shape,{depth:.22,bevelEnabled:true,bevelSegments:3,bevelSize:.10,bevelThickness:.10,steps:1});sg.translate(0,0,-.11);
 function fs(parent,x,y,z,size,material=shine){return mesh(sg,material,parent,x,y,z,size,size,size)}
 function puff(parent,material,x,y,z,sx,sy=sx,sz=sx,rz=0){const o=mesh(sphere,material,parent,x,y,z,sx,sy,sz);o.rotation.z=rz;return o}
@@ -149,23 +186,166 @@ const pet=new T.Group();body.add(pet);pet.position.set(.76,1.22,.10);fs(pet,0,0,
 const motes=[];for(let i=0;i<8;i++){const p=fs(body,0,0,0,.024+(i%3)*.008);motes.push(p)}
 g.userData.lumi={head,halo,crown,pet,wings,motes,burst:0};
 }
-else if(kind==='santa'||kind==='elf'){const coat=kind==='santa'?m.red:m.green;humanoid(coat);b(m.cream,0,.93,0,.35,.09,.31);if(kind==='santa'){b(m.cream,0,1.10,.24,.32,.25,.18);b(m.skin,0,1.25,.36,.083);mesh(box,m.ink,body,0,.57,.32,.65,.15,.08);mesh(box,gold,body,0,.57,.38,.18,.15,.04);b(m.brown,0,.74,-.35,.37,.44,.26)}cone(coat,0,1.70,0,.34,.55);b(m.cream,0,1.48,0,.36,.09,.32);b(m.cream,0,2.02,0,.105)}
-else if(kind==='baker'||kind==='caroler'){humanoid(kind==='baker'?m.brown:m.purple,kind==='baker'?m.brown:m.skin);if(kind==='baker'){for(const d of [-1,1]){b(m.cream,d*.18,1.39,.30,.06);b(m.cream,d*.29,.72,.28,.07)}for(let i=0;i<3;i++)b(m.red,0,.49+i*.17,.34,.06);b(m.cream,0,1.16,.32,.11,.035,.03)}else{b(m.red,0,1.04,0,.35,.10,.31);cone(m.purple,0,1.67,0,.33,.45);mesh(box,m.brown,body,.24,.75,.38,.34,.37,.08);mesh(box,m.cream,body,.24,.76,.43,.28,.31,.03)}}
-else if(kind==='penguin'){b(m.ink,0,.69,0,.43,.60,.38);b(m.cream,0,.70,.29,.31,.45,.14);b(m.ink,0,1.22,.02,.32);for(const d of [-1,1]){b(m.cream,d*.12,1.25,.28,.15,.20,.08);feet(m.orange,d*.18,.13,.17);const arm=b(m.ink,d*.42,.68,0,.10,.32,.14);arm.rotation.z=d*.48;arms.push(arm)}eyes(1.29,.35,.12);b(m.orange,0,1.17,.38,.10,.07,.13);b(m.red,0,1.02,0,.32,.10,.30)}
-else if(kind==='rabbit'||kind==='bear'){const rabbit=kind==='rabbit',fur=rabbit?m.cream:m.brown;humanoid(fur,fur);for(const d of [-1,1]){const ear=b(fur,d*.22,rabbit?1.86:1.56,0,rabbit?.105:.18,rabbit?.34:.18,.10);ear.rotation.z=-d*.14;b(rabbit?m.skin:m.cream,d*.22,rabbit?1.86:1.56,.08,rabbit?.055:.10,rabbit?.24:.10,.035)}b(m.cream,0,1.18,.28,.18,.12,.11);b(m.ink,0,1.24,.38,.07,.045,.035);b(m.red,0,.98,0,.36,.10,.32)}
-else if(kind==='yeti'){humanoid(m.cream,m.blue,true);b(m.cream,0,.9,.05,.51,.56,.37);for(const d of [-1,1]){const horn=cone(m.blue,d*.35,1.85,0,.105,.33);horn.rotation.z=-d*.35;b(m.blue,d*.29,1.65,.19,.16,.19,.12)}b(m.ink,0,1.53,.41,.09,.035,.03);g.scale.setScalar(1.13)}
-else if(kind==='snowman'){b(m.cream,0,.42,0,.46);b(m.cream,0,.99,0,.35);b(m.cream,0,1.49,0,.28);eyes(1.54,.26,.11);const nose=cone(m.orange,0,1.47,.33,.085,.26);nose.rotation.x=Math.PI/2;for(let i=0;i<3;i++)b(m.ink,0,.82+i*.15,.32,.045);b(m.red,0,1.25,0,.32,.09,.29);mesh(cylinder,m.ink,body,0,1.74,0,.35,.07,.35);mesh(cylinder,m.ink,body,0,1.86,0,.24,.22,.24);for(const d of [-1,1]){const arm=mesh(cylinder,m.brown,body,d*.43,.96,0,.035,.65,.035);arm.rotation.z=d*.8;arms.push(arm)}}
-else {const deer=kind==='deer',fur=deer?m.brown:m.cream;b(fur,0,.55,0,.30,.28,.53);b(fur,0,.85,.36,.25,.36,.22);b(fur,0,1.12,.42,.27,.24,.30);b(deer?m.cream:m.ink,0,1.07,.66,.14,.12,.17);eyes(1.17,.64,.14);for(const d of [-1,1]){for(const z of [-.32,.28]){const leg=mesh(cylinder,fur,body,d*.20,.27,z,.085,.45,.085);legs.push(leg);b(m.ink,d*.20,.07,z,.095,.08,.13)}const ear=cone(fur,d*.21,1.40,.37,.11,.31);ear.rotation.z=-d*.3;if(deer){const ant=mesh(cylinder,m.brown,body,d*.17,1.55,.36,.035,.58,.035);ant.rotation.z=-d*.27;const twig=mesh(cylinder,m.brown,body,d*.28,1.70,.36,.03,.25,.03);twig.rotation.z=-d*.65}}const tail=b(fur,0,.53,-.59,deer?.12:.22,deer?.13:.19,deer?.20:.48);if(deer)b(m.red,0,.78,.43,.22,.07,.20);}
-const badge=label(lore[kind].name.split('・').pop(),1.35);badge.position.y=kind==='fairy'?2.95:kind==='yeti'?2.43:kind==='santa'||kind==='elf'?2.28:2.05;g.add(badge);world.add(g);interactive(g,'actor',kind);return {g,body,legs,arms,kind,angle:0,radius:4.1,goal:null,wait:0,cooldown:0,carry:null,action:'walk',step:0,phase:rand(0,6.28),talk:0}}
+else{
+// Every visitor except 露米 is a wool-felt chibi modelled after the character reference sheet.
+const P=fP,G=fG,front=fFront,tube=fTube;
+if(kind==='yeti'){
+const fur=felt(0xf6f2ea),blue=felt(0x5f95da),horn=felt(0x3f6fb8),white=felt(0xfffdf7,.5),mouth=felt(0x3b2030,.3),tongue=felt(0xe8737f,.5),pink=felt(0xf4a6b6,.6);
+P(body,fur,0,.62,0,.56,.52,.50);P(body,fur,0,.40,.02,.54,.28,.48);
+for(const [x,y,z,r] of [[-.5,.92,-.05,.12],[.5,.9,-.04,.12],[-.55,.62,-.12,.11],[.55,.6,-.1,.11],[-.4,.35,-.25,.1],[.38,.36,-.27,.1],[0,.5,-.47,.12],[-.22,.86,-.38,.1],[.24,.84,-.38,.1]])P(body,fur,x,y,z,r,r*.85,r);
+const H=G(body,0,1.34,.04);P(H,fur,0,0,0,.52,.47,.47);
+P(H,fur,-.10,.40,.02,.13,.16,.12,0,0,.45);P(H,fur,.05,.44,-.01,.12,.17,.11,0,0,-.2);P(H,fur,.17,.37,.03,.10,.13,.10,0,0,-.75);
+P(H,blue,0,-.05,.30,.36,.30,.19);
+for(const d of [-1,1]){
+P(H,white,d*.14,.07,.445,.088,.098,.04);beadEye(H,d*.14,.075,.47,.062,d*.3);
+P(H,pink,d*.25,-.11,.43,.055,.033,.02,0,d*.6,0);
+tube(H,horn,[[d*.27,.25,0],[d*.45,.30,-.02],[d*.58,.42,-.04],[d*.61,.62,-.02]],.10,.035,.035);
+const A=G(body,d*.48,.94,.06);A.rotation.z=d*.36;P(A,fur,0,-.19,.04,.17,.28,.17,-.25);P(A,blue,0,-.42,.15,.14,.12,.14);for(const k of [-1,0,1])P(A,white,k*.06,-.47,.27,.032,.032,.04);arms.push(A);
+const F=G(body,d*.21,.10,.07);P(F,blue,0,0,.02,.17,.11,.22);for(const k of [-1,0,1])P(F,white,k*.07,.03,.21,.036);legs.push(F);
+}
+P(H,mouth,0,-.155,.462,.165,.085,.04);
+for(const x of [-.09,-.03,.03,.09]){const t=mesh(new T.ConeGeometry(.024,.055,10),white,H,x,-.092,.49);t.rotation.x=Math.PI}
+for(const x of [-.07,.07])mesh(new T.ConeGeometry(.022,.045,10),white,H,x,-.215,.485);
+P(H,tongue,0,-.20,.475,.075,.032,.025);
+}
+else if(kind==='elf'){
+const green=felt(0x3f8d50),dgreen=felt(0x2d6b3c),skin=felt(0xffc8a2,.7),hair=felt(0xebc477),red=felt(0xc93b3d),boot=felt(0x7c6b60),pink=felt(0xf29c9a,.5),lip=felt(0xa9464d,.3);
+P(body,green,0,.48,0,.34,.36,.31);P(body,green,0,.27,0,.37,.15,.33);P(body,dgreen,0,.79,0,.22,.075,.20);
+for(let k=0;k<3;k++){const y=.66-k*.14;P(body,red,0,y,front(.34,.36,.31,0,y-.48)+.004,.036,.036,.022)}
+P(body,dgreen,0,.30,0,.375,.04,.335);
+const H=G(body,0,1.13,.02);P(H,skin,0,0,0,.40,.37,.36);
+for(const d of [-1,1]){
+beadEye(H,d*.14,-.03,.333,.052,d*.35);
+P(H,pink,d*.24,-.13,.258,.062,.036,.025,0,d*.62,0);
+tube(H,skin,[[d*.33,-.02,0],[d*.48,.05,-.02],[d*.62,.17,-.06]],.09,.014,.014);
+P(H,hair,d*.33,.10,.13,.085,.11,.07,0,0,-d*.3);
+const A=G(body,d*.28,.71,0);A.rotation.z=d*.5;P(A,green,0,-.13,0,.10,.17,.10);P(A,dgreen,0,-.27,0,.095,.04,.095);P(A,skin,0,-.33,.01,.072);arms.push(A);
+const F=G(body,d*.15,.10,.05);P(F,boot,0,0,.03,.13,.11,.17);legs.push(F);
+}
+for(let i=-2;i<=2;i++)P(H,hair,i*.085,.21-Math.abs(i)*.025,.27-Math.abs(i)*.045,.075,.06,.05,0,0,-i*.2);
+P(H,skin,0,-.085,.365,.046,.042,.04);feltSmile(H,lip,0,-.165,.325,.055);
+P(H,hair,0,.03,-.12,.385,.30,.28);for(let i=0;i<7;i++){const t=Math.PI*(.62+.76*i/6);P(H,hair,Math.cos(t)*.34,-.06-(i%2)*.03,Math.sin(t)*-.30,.085,.1,.075)}
+const brim=mesh(new T.TorusGeometry(.355,.065,12,40),dgreen,H,0,.215,0);brim.rotation.x=Math.PI/2;
+tube(H,green,[[0,.20,0],[0,.55,-.03],[.03,.88,-.09],[.16,1.08,-.12],[.31,1.10,-.05]],.37,.045,.05);
+}
+else if(kind==='santa'){
+const red=felt(0xc3343e),white=felt(0xf8f4ec),skin=felt(0xffc6a0,.7),nose=felt(0xea8a84,.6),pants=felt(0x6f7e4f),boot=felt(0x3e2d29),belt=felt(0x2b2426,.4),buckle=felt(0xe6bd5e,.6),box=felt(0x4c8d58),pink=felt(0xf09996,.5);
+P(body,pants,0,.27,0,.33,.15,.29);P(body,red,0,.64,0,.44,.42,.39);P(body,red,0,.43,0,.45,.20,.40);
+for(let i=0;i<20;i++){const a=i/20*Math.PI*2;P(body,white,Math.sin(a)*.41,.31,Math.cos(a)*.365,.085,.07,.085)}
+for(let k=0;k<6;k++){const y=.40+k*.105;P(body,white,0,y,Math.max(front(.44,.42,.39,0,y-.64),front(.45,.20,.40,0,y-.43))-.012,.075,.066,.05)}
+P(body,belt,0,.56,0,.447,.055,.398);mesh(new T.BoxGeometry(.13,.095,.03),buckle,body,0,.56,.405);
+const H=G(body,0,1.27,.02);P(H,skin,0,0,0,.38,.36,.35);
+P(H,white,0,-.21,.13,.34,.26,.25);
+for(let i=0;i<11;i++){const a=Math.PI*(1.06+.88*i/10),s=.10+(i%2)*.025;P(H,white,Math.cos(a)*.30,-.12+Math.sin(a)*.27,.25+Math.sin(a)*-.04,s,s,s*.9)}
+for(let i=0;i<5;i++){const a=Math.PI*(1.2+.6*i/4);P(H,white,Math.cos(a)*.15,-.17+Math.sin(a)*.14,.33,.08,.075,.06)}
+for(const d of [-1,1]){
+beadEye(H,d*.125,.07,.324,.045,d*.36);
+P(H,white,d*.135,.165,.305,.07,.032,.03,0,d*.35,-d*.18);
+P(H,pink,d*.22,-.02,.27,.06,.04,.025,0,d*.62,0);
+P(H,white,d*.085,-.075,.345,.095,.05,.055,0,0,d*.32);
+const A=G(body,d*.40,.88,0);A.rotation.z=d*.42;P(A,red,0,-.15,0,.13,.21,.13);P(A,white,0,-.33,0,.12,.055,.12);P(A,skin,0,-.40,.01,.08);arms.push(A);
+if(d===1){const gb=G(A,0,-.49,.07);gb.rotation.z=-.42;mesh(new T.BoxGeometry(.21,.19,.21),box,gb,0,0,0);mesh(new T.BoxGeometry(.05,.197,.218),red,gb,0,0,0);mesh(new T.BoxGeometry(.218,.197,.05),red,gb,0,0,0);for(const s of [-1,1])P(gb,red,s*.045,.12,0,.05,.032,.026,0,0,s*.55)}
+const F=G(body,d*.17,.10,.05);P(F,boot,0,0,.03,.15,.12,.19);legs.push(F);
+}
+P(H,nose,0,-.02,.365,.062);
+for(let i=0;i<9;i++){const t=Math.PI*(.55+.9*i/8),s=.1+(i%2)*.02;P(H,white,Math.cos(t)*.33,-.02-(i%3)*.035,-Math.sin(t)*.30,s,s*1.1,s)}
+for(let i=0;i<20;i++){const a=i/20*Math.PI*2;P(H,white,Math.sin(a)*.35,.17,Math.cos(a)*.33,.08,.075,.08)}
+const tip=tube(H,red,[[0,.17,0],[0,.42,-.03],[.06,.62,-.10],[.24,.70,-.18],[.40,.60,-.22]],.34,.06);P(H,white,tip.x+.02,tip.y-.03,tip.z,.10);
+}
+else if(kind==='baker'){
+// 咔滋: gingerbread with white icing trims and gumdrop buttons.
+const dough=felt(0xb86d3c),icing=felt(0xfdf9f1,.5),pink=felt(0xf2a0a2,.5),bow=felt(0xc8373f),drops=[felt(0xd8414a,.7),felt(0x57a65f,.7),felt(0xf3c34f,.7)];
+P(body,dough,0,.50,0,.30,.32,.21);
+drops.forEach((m2,k)=>{const y=.62-k*.12;P(body,m2,0,y,front(.30,.32,.21,0,y-.5)+.01,.045,.04,.03)});
+P(body,bow,-.06,.82,.17,.06,.04,.03,0,0,.4);P(body,bow,.06,.82,.17,.06,.04,.03,0,0,-.4);P(body,bow,0,.82,.19,.028);
+const H=G(body,0,1.0,0);P(H,dough,0,0,0,.34,.32,.23);
+for(let i=0;i<22;i++){const a=i/22*Math.PI*2,w=i%2?.035:.028;P(H,icing,Math.cos(a)*.29,Math.sin(a)*.27,.12+(i%2)*.01,w,w,w)}
+for(const d of [-1,1]){
+beadEye(H,d*.11,.04,.205,.045,d*.25);P(H,pink,d*.19,-.07,.18,.05,.035,.02,0,d*.5,0);
+const A=G(body,d*.27,.66,0);A.rotation.z=d*.7;P(A,dough,0,-.14,0,.10,.18,.09);const c=mesh(new T.TorusGeometry(.085,.016,8,20),icing,A,0,-.2,0);c.rotation.x=Math.PI/2;arms.push(A);
+const F=G(body,d*.14,.17,0);P(F,dough,0,-.04,.02,.12,.14,.11);const r=mesh(new T.TorusGeometry(.095,.016,8,20),icing,F,0,-.02,.02);r.rotation.x=Math.PI/2;legs.push(F);
+}
+feltSmile(H,icing,0,-.09,.215,.085,.017);
+}
+else if(kind==='penguin'){
+const navy=felt(0x2f3a52),white=felt(0xfbf8f2,.6),orange=felt(0xf0974a,.7),red=felt(0xd23d46),pink=felt(0xf4a1a6,.5);
+P(body,navy,0,.55,0,.42,.46,.38);P(body,white,0,.50,.12,.33,.37,.28);
+const H=G(body,0,1.08,.02);P(H,navy,0,0,0,.37,.34,.34);P(H,white,0,-.06,.15,.29,.23,.21);for(const d of [-1,1])P(H,white,d*.11,.05,.18,.15,.15,.16);
+for(const d of [-1,1]){beadEye(H,d*.115,.02,.335,.048,d*.35);P(H,pink,d*.2,-.08,.29,.05,.032,.02,0,d*.6,0);
+const A=G(body,d*.39,.80,0);A.rotation.z=d*.35;P(A,navy,0,-.2,0,.09,.24,.15);arms.push(A);
+const F=G(body,d*.14,.07,.10);P(F,orange,0,0,.05,.11,.06,.16);legs.push(F)}
+P(H,orange,0,-.08,.355,.07,.045,.08);
+feltScarf(body,red,.80,.30,.29);
+P(H,red,0,.24,-.02,.29,.17,.27);const band=mesh(new T.TorusGeometry(.28,.05,10,32),white,H,0,.18,-.01);band.rotation.x=Math.PI/2;P(H,white,0,.44,-.04,.085);
+}
+else if(kind==='rabbit'){
+const fur=felt(0xfaf7f2),pink=felt(0xf5a8b3,.6),nose=felt(0xe98794,.6),scarf=felt(0xa65f3c),dark=felt(0x5a4548,.3);
+P(body,fur,0,.45,0,.30,.32,.28);P(body,fur,0,.36,-.28,.09);
+const H=G(body,0,.98,.02);P(H,fur,0,0,0,.34,.31,.31);
+for(const d of [-1,1]){
+const E=G(H,d*.12,.24,-.04);E.rotation.z=-d*.14;if(d>0)E.rotation.x=-.25;P(E,fur,0,.25,0,.09,.27,.065);P(E,pink,0,.24,.045,.05,.2,.025);
+beadEye(H,d*.12,.01,.29,.046,d*.4);P(H,pink,d*.2,-.08,.25,.055,.035,.02,0,d*.65,0);
+const A=G(body,d*.25,.62,.03);A.rotation.z=d*.5;P(A,fur,0,-.12,0,.085,.15,.085);arms.push(A);
+const F=G(body,d*.13,.07,.08);P(F,fur,0,0,.04,.11,.07,.17);P(F,pink,0,-.01,.2,.045,.03,.02);legs.push(F);
+feltSmile(H,dark,d*.022,-.115,.30,.022,.008,Math.PI*.9)}
+P(H,nose,0,-.07,.31,.035,.026,.025);
+feltScarf(body,scarf,.72,.22,.21);
+}
+else if(kind==='caroler'){
+// 諾菈: a carol singer mid-song, eyes closed, songbook in hand.
+const coat=felt(0x8f6fc2),dcoat=felt(0x6f52a3),cream=felt(0xfbf3e6),skin=felt(0xffcaa6,.7),hair=felt(0x7a4a33),red=felt(0xc93a42),pink=felt(0xf29c9a,.5),ink=felt(0x3b2a2e,.3),book=felt(0xb3343c),boot=felt(0x4b3530);
+P(body,coat,0,.48,0,.32,.36,.29);P(body,coat,0,.28,0,.35,.15,.31);
+for(let i=0;i<18;i++){const a=i/18*Math.PI*2;P(body,cream,Math.sin(a)*.33,.18,Math.cos(a)*.29,.06,.05,.06)}
+for(let k=0;k<3;k++){const y=.62-k*.13;P(body,cream,0,y,front(.32,.36,.29,0,y-.48)+.004,.03,.03,.02)}
+feltScarf(body,red,.80,.21,.2);
+const bk=G(body,0,.56,.34);bk.rotation.x=-.55;for(const d of [-1,1]){const pg=G(bk,d*.075,0,0);pg.rotation.y=-d*.28;mesh(new T.BoxGeometry(.15,.2,.03),book,pg,0,0,-.004);mesh(new T.BoxGeometry(.14,.185,.02),cream,pg,0,0,.016)}
+const H=G(body,0,1.08,.02);P(H,skin,0,0,0,.35,.33,.32);P(H,hair,0,.02,-.07,.37,.35,.30);P(H,hair,0,-.13,-.1,.33,.2,.26);
+for(let i=-2;i<=2;i++){const x=i*.075,y=.115-Math.abs(i)*.012;P(H,hair,x,y,front(.35,.33,.32,x,y)-.005,.07,.06,.04,0,0,-i*.25)}
+for(const d of [-1,1]){P(H,hair,d*.27,-.1,.12,.07,.15,.07,0,d*.35,d*.08);
+arcEye(H,ink,d*.12,-.045,.30,.04,d*.38);P(H,pink,d*.2,-.12,.245,.055,.035,.02,0,d*.65,0);
+const A=G(body,d*.27,.72,.02);A.rotation.z=d*.35;P(A,coat,0,-.13,.04,.095,.17,.095,-.4);P(A,cream,0,-.26,.12,.09,.04,.09,-.4);P(A,skin,0,-.31,.15,.065);arms.push(A);
+const F=G(body,d*.14,.10,.05);P(F,boot,0,0,.03,.12,.10,.16);legs.push(F)}
+P(H,ink,0,-.15,.295,.032,.042,.02);
+P(H,dcoat,0,.19,-.04,.37,.21,.34);const band=mesh(new T.TorusGeometry(.335,.05,10,32),cream,H,0,.15,-.02);band.rotation.x=Math.PI/2;P(H,cream,0,.41,-.06,.085);
+}
+else if(kind==='bear'){
+// 可可: teddy bear with a mug of hot cocoa.
+const fur=felt(0x9c6a45),tan=felt(0xe6c79e,.7),dark=felt(0x3b2a26,.4),red=felt(0xc93a42),pink=felt(0xf09a98,.5),mug=felt(0xf6efe4,.5),cocoa=felt(0x6a3f2a,.5);
+P(body,fur,0,.48,0,.33,.35,.30);P(body,tan,0,.44,.14,.22,.24,.18);
+const H=G(body,0,1.04,.02);P(H,fur,0,0,0,.36,.33,.33);P(H,tan,0,-.09,.24,.15,.11,.11);P(H,dark,0,-.045,.345,.048,.034,.03);feltSmile(H,dark,0,-.12,.335,.04,.011);
+for(const d of [-1,1]){P(H,fur,d*.25,.25,-.02,.11,.11,.075);P(H,tan,d*.25,.25,.035,.065,.065,.03);
+beadEye(H,d*.125,.05,.29,.046,d*.4);P(H,pink,d*.21,-.07,.25,.05,.034,.02,0,d*.65,0);
+const A=G(body,d*.30,.68,.02);A.rotation.z=d*.45;P(A,fur,0,-.14,.03,.10,.18,.10,-.3);arms.push(A);
+if(d===1){const mg=G(A,-.02,-.30,.12);mg.rotation.z=-.45;mesh(new T.CylinderGeometry(.075,.07,.14,20),mug,mg,0,0,0);mesh(new T.CylinderGeometry(.066,.066,.012,20),cocoa,mg,0,.066,0);const hd=mesh(new T.TorusGeometry(.04,.012,8,16),mug,mg,.08,0,0);hd.rotation.y=0}
+const F=G(body,d*.15,.09,.07);P(F,fur,0,0,.03,.13,.10,.16);P(F,tan,0,0,.18,.07,.06,.02);legs.push(F)}
+feltScarf(body,red,.78,.23,.22);
+}
+else if(kind==='snowman'){
+// 小雪球: two felt snowballs, carrot nose, knitted scarf, twig arms.
+const snow=felt(0xfbfaf6,.6),coal=felt(0x2c2c33,.3),carrot=felt(0xf08a3c,.7),red=felt(0xd23d46),hat=felt(0x2f3240,.4),twig=felt(0x7a5540,.4),pink=felt(0xf4a1a6,.5),holly=felt(0x3f8d50);
+P(body,snow,0,.42,0,.42,.40,.40);for(let k=0;k<2;k++){const y=.52-k*.17;P(body,coal,0,y,front(.42,.40,.40,0,y-.42)+.005,.04,.04,.03)}
+const H=G(body,0,1.04,0);P(H,snow,0,0,0,.31,.30,.30);
+for(const d of [-1,1]){beadEye(H,d*.105,.06,.27,.042,d*.38);P(H,pink,d*.18,-.06,.24,.05,.033,.02,0,d*.6,0);
+const A=G(body,d*.38,.62,0);tube(A,twig,[[0,0,0],[d*.2,.1,0],[d*.38,.2,0]],.032,.016);tube(A,twig,[[d*.24,.12,0],[d*.3,.24,.02]],.02,.012);arms.push(A)}
+for(let i=0;i<5;i++){const a=Math.PI*(1.2+.6*i/4);P(H,coal,Math.cos(a)*.1,-.06+Math.sin(a)*.08,.285,.018)}
+const nose=mesh(new T.ConeGeometry(.045,.2,14),carrot,H,0,-.01,.37);nose.rotation.x=Math.PI/2;
+feltScarf(body,red,.76,.23,.22);
+mesh(cylinder,hat,H,0,.26,0,.3,.04,.3);mesh(cylinder,hat,H,0,.38,0,.2,.22,.2);mesh(cylinder,red,H,0,.31,0,.205,.05,.205);P(H,holly,.12,.33,.16,.05,.025,.035,0,0,.5);P(H,red,.08,.33,.19,.025);
+}
+else if(kind==='deer')feltDeer(body,legs,{visitor:true});
+else if(kind==='fox')feltFox(body,legs);
+feltCompact(body,[...arms,...legs]);
+}
+const badge=label(lore[kind].name.split('・').pop(),1.35);badge.position.y=kind==='fairy'?2.95:new T.Box3().setFromObject(g).max.y+.3;g.add(badge);world.add(g);interactive(g,'actor',kind);return {g,body,legs,arms,kind,angle:0,radius:4.1,goal:null,wait:0,cooldown:0,carry:null,action:'walk',step:0,phase:rand(0,6.28),talk:0}}
 function spawn(kind){if(unlocked.has(kind))return;unlocked.add(kind);const a=buildActor(kind);a.angle=(order.length*.87+actors.length*1.7)%(Math.PI*2);a.g.position.set(Math.cos(a.angle)*a.radius,.25,Math.sin(a.angle)*a.radius);actors.push(a);if(kind==='santa')startSleigh(a,restoring);if(!restoring){sound('magic');$('eventline').textContent='✦ '+lore[kind].name+' 加入小鎮';record('奇遇',lore[kind].arrival);toast(lore[kind].name+' 出現了！')}}
 const patterns=[['yeti',[1,3,5,7,9]],['elf',[1,2,3,4,5]],['deer',[2,4,6,8]],['fox',[10,9,8,7,6]],['fairy',[1,10,2,9]],['snowman',[3,6,9]],['baker',[2,5,8,1]],['penguin',[4,3,2,1]],['rabbit',[7,4,1]],['caroler',[6,2,8,4]],['bear',[1,6,3,8]]];
 function checkPatterns(){for(const [kind,seq] of patterns){if(order.length>=seq.length&&seq.every((n,i)=>order[order.length-seq.length+i]===n))spawn(kind)}if(order.length===10)spawn('santa')}
 function save(){if(!restoring)try{localStorage.setItem(storageKey,JSON.stringify(order))}catch(e){}}
 const sleighs=[],props=[];
 function rod(parent,material,from,to,width=.045){const p=new T.Vector3(...from),q=new T.Vector3(...to),delta=q.clone().sub(p),center=p.clone().add(q).multiplyScalar(.5);const o=mesh(cylinder,material,parent,center.x,center.y,center.z,width,delta.length(),width);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),delta.normalize());return o}
-function reindeerRig(parent,x,z){const g=new T.Group();g.position.set(x,.06,z);parent.add(g);const legs=[];mesh(sphere,m.brown,g,0,.55,0,.30,.31,.56);mesh(sphere,m.brown,g,0,.86,.37,.23,.36,.24);mesh(sphere,m.brown,g,0,1.12,.48,.25,.24,.30);mesh(sphere,m.cream,g,0,1.07,.72,.15,.12,.17);mesh(sphere,m.red,g,0,1.09,.85,.09);for(const d of [-1,1]){mesh(sphere,m.ink,g,d*.19,1.16,.64,.038);for(const k of [-.32,.30]){const leg=mesh(cylinder,m.brown,g,d*.19,.25,k,.075,.47,.075);legs.push(leg);mesh(sphere,m.ink,g,d*.19,.07,k,.10,.07,.11)}mesh(sphere,m.brown,g,d*.22,1.38,.44,.10,.17,.09);rod(g,m.brown,[d*.16,1.28,.40],[d*.28,1.94,.24],.035);rod(g,m.brown,[d*.23,1.58,.32],[d*.44,1.77,.30],.027)}mesh(sphere,m.red,g,0,.76,.36,.26,.075,.24);mesh(sphere,gold,g,0,.68,.60,.085);return {g,legs}}
+function reindeerRig(parent,x,z){const g=new T.Group();g.position.set(x,.06,z);parent.add(g);const legs=[];feltDeer(g,legs);feltCompact(g,legs);return {g,legs}}
 function startSleigh(a,instant){const rig=new T.Group(),sled=new T.Group();rig.add(sled);world.add(rig);const red=m.red;mesh(box,red,sled,0,.32,0,1.42,.25,2.0);mesh(box,red,sled,0,.72,-.89,1.46,.89,.16);mesh(box,m.cream,sled,0,1.17,-.89,1.47,.14,.22);for(const d of [-1,1]){mesh(box,red,sled,d*.72,.65,-.12,.16,.63,1.62);rod(sled,gold,[d*.72,.99,-.94],[d*.72,.99,.73],.055);rod(sled,gold,[d*.61,.08,-1.04],[d*.61,.08,1.08],.065);rod(sled,gold,[d*.61,.08,1.08],[d*.61,.40,1.43],.065);rod(sled,gold,[d*.61,.08,-.65],[d*.61,.35,-.65],.055);rod(sled,gold,[d*.61,.08,.63],[d*.61,.35,.63],.055)}mesh(box,m.cream,sled,0,.66,.08,1.16,.16,.69);for(let i=0;i<5;i++)gift(sled,(i%2-.5)*.65,.48,-.47+(i%3)*.18,.28);const deer=[];for(const z of [2.0,3.6])for(const x of [-.55,.55]){deer.push(reindeerRig(rig,x,z));rod(rig,gold,[x*.7,.73,.81],[x,.72,z-.48],.018)}interactive(rig,'sleigh',0);rig.add(a.g);a.g.position.set(0,.70,-.09);a.g.rotation.y=0;a.riding=true;const entry={rig,sled,deer,a,t:0,landed:false,angle:Math.PI*.66,base:instant?null:{}};sleighs.push(entry);if(instant)landSleigh(entry,true);else{$('eventline').textContent='✦ 聽！雪橇鈴聲從星空傳來……';sound('santa')}}
-function landSleigh(s,instant=false){const a=s.a;const angle=Math.PI*.66;const x=Math.cos(angle)*6.95,z=Math.sin(angle)*6.95;s.rig.position.set(x,.25,z);s.rig.rotation.set(0,angle+Math.PI/2,0);s.landed=true;s.rig.updateMatrixWorld(true);world.attach(a.g);a.g.position.set(Math.cos(angle)*4.65,.25,Math.sin(angle)*4.65);a.g.rotation.y=0;a.riding=false;a.wait=2;if(!instant){sound('santa');speak('聖誕老人','Ho Ho Ho！雪橇已經降落了，讓我把禮物送給大家！',true);$('eventline').textContent='✦ 聖誕老人乘雪橇降落了！';record('奇遇','四隻馴鹿拉著紅色雪橇從夜空降落。');putGift(a.g.position.x,a.g.position.z)}}
+function landSleigh(s,instant=false){const a=s.a;const angle=Math.PI*.66;const x=Math.cos(angle)*6.95,z=Math.sin(angle)*6.95;s.rig.position.set(x,.25,z);s.rig.rotation.set(0,angle+Math.PI/2,0);s.landed=true;s.rig.updateMatrixWorld(true);world.attach(a.g);a.g.position.set(Math.cos(angle)*4.65,.25,Math.sin(angle)*4.65);a.g.rotation.set(0,0,0);a.riding=false;a.wait=2;if(!instant){sound('santa');speak('聖誕老人','Ho Ho Ho！雪橇已經降落了，讓我把禮物送給大家！',true);$('eventline').textContent='✦ 聖誕老人乘雪橇降落了！';record('奇遇','四隻馴鹿拉著紅色雪橇從夜空降落。');putGift(a.g.position.x,a.g.position.z)}}
 function updateSleighs(dt,time){for(const s of sleighs){if(s.landed){s.deer.forEach((d,i)=>{d.g.rotation.y=Math.sin(time*.8+i)*.08;d.legs.forEach(l=>l.rotation.x=0)});continue}const old=s.t;s.t=Math.min(1,s.t+dt/13);const t=s.t,angle=Math.PI*.66+Math.PI*2*(t-1),r=6.95+3.3*Math.sin(Math.PI*t),h=.25+7.1*Math.pow(1-t,1.2)+1.0*Math.sin(Math.PI*t);s.rig.position.set(Math.cos(angle)*r,h,Math.sin(angle)*r);s.rig.rotation.set(.06*Math.sin(t*6),Math.atan2(-Math.sin(angle),Math.cos(angle)),.08*Math.sin(t*8));s.deer.forEach((d,i)=>{d.g.position.y=.06+Math.sin(time*8+i)*.12;d.legs.forEach((l,j)=>l.rotation.x=Math.sin(time*9+i+j*Math.PI)*.55)});if(Math.floor(t*8)>Math.floor(old*8))sound('bell');if(t===1)landSleigh(s)}}
 function clickSleigh(){const s=sleighs[0];if(!s)return;sound('bell');if(s.landed){speak('雪橇上的鈴鐺','叮叮噹！馴鹿們在等聖誕老人回來。',true);putGift(s.a.g.position.x,s.a.g.position.z)}else toast('雪橇正在穿越星空！')}
 function makeProp(kind,x,z){if(props.length>=25)return;const g=new T.Group();g.position.set(x,.25,z);world.add(g);if(kind==='cookie'){mesh(cylinder,m.brown,g,0,.055,0,.23,.07,.23);for(let i=0;i<5;i++)mesh(sphere,m.ink,g,Math.sin(i*2.3)*.14,.10,Math.cos(i*2.3)*.14,.028)}else if(kind==='carrot'){const a=mesh(new T.ConeGeometry(.12,.46,12),m.orange,g,0,.12,0);a.rotation.z=Math.PI/2;for(let i=0;i<3;i++)mesh(sphere,m.green,g,.24,.14+i*.03,0,.09,.045,.035)}else if(kind==='snowball'){mesh(sphere,snowMat,g,0,.16,0,.17)}else{mesh(sphere,gold,g,0,.23,0,.13);mesh(sphere,gold,g,0,.08,0,.08)}const p={g,kind,age:0};props.push(p);interactive(g,'prop',props.length-1);return p}
@@ -278,14 +458,15 @@ function playSynthetic(item,epoch){
     synth.speak(u);if(synth.paused)synth.resume();
   }catch(e){fail('語音暫不可用，仍可閱讀對話')}
 }
-function readVoice(name,message,priority=true){if(!priority&&!$('voiceLibrary').hidden)return;if(!voice||muted){showDialogue(name,message,'',Math.max(5000,message.length*240));return}const item={name,message,priority};if(!priority&&(activeSpeech||speechQueue.length))return;if(priority){speechQueue=speechQueue.filter(x=>x.priority);if(speechQueue.length>=30)speechQueue.shift()}speechQueue.push(item);if(!activeSpeech)playNextVoice()}
+function readVoice(name,message,priority=true){if(!priority&&!$('voiceLibrary').hidden)return;if(!voice||muted){showDialogue(name,message,'',Math.max(5000,message.length*240));return}unlockVoiceAudio();const item={name,message,priority};if(!priority&&(activeSpeech||speechQueue.length))return;if(priority){speechQueue=speechQueue.filter(x=>x.priority);if(speechQueue.length>=30)speechQueue.shift()}speechQueue.push(item);if(!activeSpeech)playNextVoice()}
 $('voice').onclick=()=>{voice=!voice;try{localStorage.setItem('winter-voice-v4',voice?'on':'off')}catch(e){}voiceButton();if(voice){if(muted){muted=false;unlockAudio();if(master)master.gain.value=.4}refreshVoices();try{synth.resume()}catch(e){}readVoice('米拉','歡迎來到雪之小鎮。今晚，每一盞燈都有自己的故事。',true)}else clearVoice()};
 // Only recordings with an explicit, matching transcript can replace story speech.
-const voiceCatalog={};residents.forEach((r,i)=>{voiceCatalog['house_'+String(i+1).padStart(2,'0')]={name:r[0],lines:r[1].map((text,j)=>({id:'talk_'+(j+1),type:j===0?'日常':j===1?'願望':'秘密',text}))}});Object.entries(lore).forEach(([id,r])=>{voiceCatalog[id]={name:r.name,lines:r.lines.map((text,j)=>({id:'talk_'+(j+1),type:'交談 '+(j+1),text}))}});
+const voiceCatalog={};residents.forEach((r,i)=>{voiceCatalog['house_'+String(i+1).padStart(2,'0')]={name:r[0],lines:r[1].map((text,j)=>({id:'talk_'+(j+1),type:j===0?'日常':j===1?'願望':'秘密',text}))}});Object.entries(lore).forEach(([id,r])=>{voiceCatalog[id]={name:r.name,lines:r.lines.map((text,j)=>({id:'talk_'+(j+1),type:'交談 '+(j+1),text}))}});voiceCatalog.sleigh={name:'雪橇上的鈴鐺',lines:[{id:'talk_1',type:'鈴聲',text:'叮叮噹！馴鹿們在等聖誕老人回來。'}]};
 const recordingPacks=new Map();let recordedPlayer=null,recordingStop=null,recordingFrame=null,recordingGeneration=0,localVoiceUrls=[];
 function resolveCharacter(name){return Object.keys(voiceCatalog).find(k=>name===voiceCatalog[k].name||name.endsWith(voiceCatalog[k].name)||name===voiceCatalog[k].name.split('・').pop())}
 function stopRecorded(){
   recordingGeneration++;clearTimeout(recordingStop);cancelAnimationFrame(recordingFrame);recordingFrame=null;
+  const source=voiceOut.source;voiceOut.source=null;if(source){source.onended=null;try{source.stop()}catch(e){}}
   if(!recordedPlayer)return;
   recordedPlayer.ontimeupdate=recordedPlayer.onended=recordedPlayer.onerror=recordedPlayer.onloadedmetadata=recordedPlayer.onseeked=recordedPlayer.onplaying=null;
   recordedPlayer.pause();recordedPlayer=null;
@@ -295,9 +476,31 @@ function archiveEntry(item){
   const clip=pack.clips.find(q=>q.text===item.message);
   return clip?{pack,clip}:null;
 }
+// Character recordings play through Web Audio once a tap has unlocked it, so iOS allows every later clip.
+function voiceOut(){const ctx=voiceOut.ctx;return ctx&&ctx.state==='running'&&typeof fetch==='function'?ctx:null}
+function unlockVoiceAudio(){try{const AC=globalThis.AudioContext||globalThis.webkitAudioContext;if(!AC)return;if(!voiceOut.ctx){voiceOut.ctx=new AC();voiceOut.buffers=new Map()}const ctx=voiceOut.ctx;if(ctx.state!=='running'){ctx.resume().catch(()=>{});const b=ctx.createBuffer(1,1,22050),s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);s.start(0)}}catch(e){}}
+function voiceBuffer(url){const ctx=voiceOut.ctx,cache=voiceOut.buffers;if(!cache.has(url))cache.set(url,fetch(url).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.arrayBuffer()}).then(data=>new Promise((ok,no)=>ctx.decodeAudioData(data,ok,no))).catch(e=>{cache.delete(url);throw e}));return cache.get(url)}
+function playBuffered(item,epoch,pack,clip){
+  const ctx=voiceOut(),generation=recordingGeneration;let settled=false;
+  const active=()=>!settled&&generation===recordingGeneration&&epoch===speechEpoch&&activeSpeech===item;
+  const fail=()=>{if(!active())return;settled=true;stopRecorded();playSynthetic(item,epoch)};
+  const finish=()=>{if(!active())return;settled=true;finishVoice(epoch)};
+  showDialogue(item.name,item.message,'正在載入錄音…',null);
+  recordingStop=setTimeout(fail,12000);
+  voiceBuffer(pack.url).then(buffer=>{
+    if(!active())return;
+    if(clip.end>buffer.duration+.05){fail();return}
+    const source=ctx.createBufferSource();source.buffer=buffer;source.connect(ctx.destination);
+    source.onended=finish;voiceOut.source=source;source.start(0,clip.start,clip.end-clip.start);
+    updateVoiceHint('播放中 · '+(pack.credit||'角色語音包'));bgm.volume=.20;
+    clearTimeout(recordingStop);recordingStop=setTimeout(finish,(clip.end-clip.start)*1000+4000);
+  }).catch(fail);
+  return true;
+}
 function tryRecorded(item,epoch){
   const entry=archiveEntry(item);if(!entry)return false;
   const {pack,clip}=entry;stopRecorded();
+  if(voiceOut())return playBuffered(item,epoch,pack,clip);
   const generation=recordingGeneration,player=new Audio();recordedPlayer=player;
   player.preload='auto';player.setAttribute('playsinline','');player.volume=1;
   let settled=false,playRequested=false;

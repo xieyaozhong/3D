@@ -2,6 +2,48 @@
 
 本專案參考 [Ark-Voice](https://github.com/isHarryh/Ark-Voice) 的每角色整合音檔與片段時間索引方式。未收錄或分發《明日方舟》配音。請使用自行錄製或已取得適當授權的音訊。
 
+## 內建角色語音（開源模型）
+
+voices/ 內的 23 份音檔共 103 句台詞，涵蓋 10 位居民、12 位訪客的台詞與角色間對話，以及雪橇鈴聲旁白。這些音檔都以開源語音合成模型 [Kokoro-82M v1.1-zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh)（Apache-2.0）離線生成。Kokoro 的中文聲線來自龍貓數據（LongMaoData）免費授權的 100 位專業錄音者。執行模型使用 [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx)（MIT），拼音與聲調轉換使用 misaki（Apache-2.0）。
+
+選角依各角色的職業與個性決定：
+
+| 角色 | 聲線 | 處理 |
+| --- | --- | --- |
+| 烘焙師・艾琳 | zf_003 | 語速稍慢、溫暖 |
+| 鐘錶匠・奧斯卡 | zm_029 | 低音、窄音域、慢速 |
+| 小女孩・露娜 | zf_038 | 共振峰上移成童聲 |
+| 郵差・諾亞 | zm_061 | 輕快 |
+| 老奶奶・瑪莎 | zf_079 | 最低女聲、慢速 |
+| 木匠・芬恩 | zm_034 | 樸實中低音 |
+| 花匠・米拉 | zf_044 | 窄音域、輕柔 |
+| 音樂家・西奧 | zm_037 | 音域最寬、富有韻律 |
+| 獵戶・羅文 | zm_098 | 最低沉 |
+| 守夜人・伊芙 | zf_099 | 中低音、平穩 |
+| 雪怪・棉棉 | zm_014 | 共振峰下移、憨厚慢速 |
+| 精靈・皮普 | zm_020 | 童聲化、輕快 |
+| 馴鹿・栗栗 | zm_063 | 略為年輕化 |
+| 雪狐・銀尾 | zf_046 | 中低音、從容 |
+| 星靈・露米 | zf_001 | 柔和，加上輕微星光殘響 |
+| 雪人・小雪球 | zm_041 | 童聲化 |
+| 聖誕老人 | zm_064 | 共振峰下移、厚實慢速 |
+| 薑餅人・咔滋 | zf_093 | 高音童聲、快速 |
+| 企鵝・泡泡 | zm_065 | 卡通童聲 |
+| 雪兔・栗米 | zf_074 | 童聲化 |
+| 歌手・諾菈 | zf_049 | 抒情、音域寬 |
+| 小熊・可可 | zm_095 | 柔和年輕 |
+| 雪橇上的鈴鐺 | zf_008 | 清亮旁白 |
+
+重新生成：見 tools/voices/generate.py 開頭說明。該腳本處理以下事項：
+- 以 OpenCC 轉成簡體後再取拼音。
+- 修正多音字，例如「也得」「我得」「你得」的「得」讀 děi，「著」讀 zhe。
+- 以 Praat 調整共振峰與音高。
+- 將響度統一為 −18 LUFS，再合併成 56 kbps MP3 並寫出索引。
+
+tools/voices/asr_check.py 用開源語音辨識模型 SenseVoice 回聽每一句。目前平均字錯率為 3.3%，剩下的差異多為同音字。
+
+遊戲在玩家第一次點擊後，透過 Web Audio 播放錄音，讓 iPhone 也能連續播放每一句。若 Web Audio 無法使用，改用 `<audio>` 播放；若錄音載入失敗，則改用系統語音。
+
 ## 格式
 
 將同一位角色的錄音依序合併成單聲道 MP3、WAV、M4A 或瀏覽器支援的 OGG 檔。建議 iPhone 使用 MP3 或 WAV。索引時間單位為秒，end 為不包含的結束點，或由下一片段 start 推算。
@@ -32,7 +74,7 @@
 
 ## 角色 ID
 
-居民 house_01 至 house_10；訪客 yeti, elf, deer, fox, fairy, snowman, santa, baker, penguin, rabbit, caroler, bear。
+居民 house_01 至 house_10；訪客 yeti, elf, deer, fox, fairy, snowman, santa, baker, penguin, rabbit, caroler, bear；旁白 sleigh（雪橇上的鈴鐺）。
 
 ## 參考與權利
 

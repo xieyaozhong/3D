@@ -375,3 +375,67 @@ test('late rejection of a cancelled audio play promise cannot replace a newer ut
   assert.equal(h.utterances.length, 1);
   assert.equal(h.$('words').textContent, '新對話正在朗讀。');
 });
+
+function webAudio(h, { duration = 20, failFetch = false } = {}) {
+  const started = [];
+  let stopped = 0;
+  h.context.voiceOut.ctx = {
+    state: 'running', destination: {},
+    createBufferSource() {
+      return { connect() {}, start(when, offset, length) { started.push([offset, length]); }, stop() { stopped++; } };
+    },
+    decodeAudioData(data, ok) { ok({ duration }); },
+  };
+  h.context.voiceOut.buffers = new Map();
+  h.context.fetch = async () => {
+    if (failFetch) throw new Error('offline');
+    return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) };
+  };
+  h.context.recordingPacks.set('house_01', {
+    url: 'https://xieyaozhong.github.io/3D/voices/house_01.mp3', credit: '開源語音',
+    clips: [{ id: 'line_01', text: h.message, start: 4, end: 8 }],
+  });
+  return { started, stopped: () => stopped };
+}
+const settle = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
+
+test('an unlocked Web Audio context plays exactly the matching clip window, without system TTS', async () => {
+  const h = harness();
+  const audio = webAudio(h);
+  h.say();
+  await settle();
+  assert.deepEqual(audio.started, [[4, 4]]);
+  assert.equal(h.utterances.length, 0);
+  assert.equal(h.players.length, 0, 'the <audio> fallback must not also start');
+  assert.equal(h.$('words').textContent, h.message);
+  assert.match(h.$('voicehint').textContent, /開源語音/);
+  h.context.voiceOut.source.onended();
+  assert.equal(h.context.activeSpeech, null);
+  assert.equal(h.$('words').textContent, h.message, 'caption stays briefly after the clip ends');
+});
+
+test('stopping or replacing a Web Audio clip stops its source; a failed download falls back to TTS', async () => {
+  const h = harness();
+  const audio = webAudio(h);
+  h.say();
+  await settle();
+  h.context.clearVoice();
+  assert.equal(audio.stopped(), 1);
+  assert.equal(h.context.voiceOut.source, null);
+
+  const offline = harness();
+  webAudio(offline, { failFetch: true });
+  offline.say();
+  await settle();
+  assert.equal(offline.utterances.length, 1);
+  assert.equal(offline.utterances[0].text, offline.message);
+});
+
+test('a clip outside the decoded audio is rejected and read by TTS instead', async () => {
+  const h = harness();
+  const audio = webAudio(h, { duration: 6 });
+  h.say();
+  await settle();
+  assert.deepEqual(audio.started, []);
+  assert.equal(h.utterances.length, 1);
+});
