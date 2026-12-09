@@ -439,3 +439,48 @@ test('a clip outside the decoded audio is rejected and read by TTS instead', asy
   assert.deepEqual(audio.started, []);
   assert.equal(h.utterances.length, 1);
 });
+
+function steps() {
+  const ctx = vm.createContext({});
+  for (const name of ['stepOf', 'stepLabel', 'routeSteps', 'routeShape']) vm.runInContext(functionSource(name), ctx);
+  const stepVisitors = vm.runInContext(`(${source.match(/const stepVisitors=(\{[^}]*\});/)[1]})`, ctx);
+  return { ctx, stepVisitors };
+}
+
+test('lamp steps: a route whose nine steps all differ summons all nine step visitors, from any start', () => {
+  const { ctx, stepVisitors } = steps();
+  const zigzag = [1, 2, 10, 3, 9, 4, 8, 5, 7, 6];
+  for (let k = 0; k < 10; k++) {
+    const route = zigzag.map(n => (n - 1 + k) % 10 + 1);
+    const visitors = new Set(ctx.routeSteps(route).map(s => stepVisitors[s]));
+    assert.equal(visitors.size, 9, `start ${route[0]}`);
+    assert.equal(ctx.routeShape(route), 'perfect');
+  }
+  assert.equal(new Set(Object.values(stepVisitors)).size, 9);
+  assert.ok(!Object.values(stepVisitors).some(k => ['fairy', 'snowman', 'santa'].includes(k)));
+});
+
+test('lamp steps: distances wrap around the ring and routes get their own blessing shape', () => {
+  const { ctx } = steps();
+  assert.equal(ctx.stepOf(10, 1), 1);
+  assert.equal(ctx.stepOf(1, 10), 9);
+  assert.equal(ctx.stepLabel(1), '往上數 1 戶');
+  assert.equal(ctx.stepLabel(9), '往下數 1 戶');
+  assert.equal(ctx.stepLabel(5), '正對面');
+  assert.equal(ctx.routeShape([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]), 'forward');
+  assert.equal(ctx.routeShape([10, 9, 8, 7, 6, 5, 4, 3, 2, 1]), 'backward');
+  assert.equal(ctx.routeShape([1, 4, 7, 10, 3, 6, 9, 2, 5, 8]), 'star');
+  assert.equal(ctx.routeShape([1, 3, 5, 7, 9, 2, 4, 6, 8, 10]), 'cozy');
+  assert.equal(ctx.routeShape([1, 2, 3]), null);
+});
+
+test('every guide line, pair scene, blessing and route opening has a recorded clip in its own voice', () => {
+  const pack = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'voice_packs.json'), 'utf8')).characters;
+  const constant = name => JSON.parse(source.match(new RegExp(`const ${name}=(.*);\\n`))[1]);
+  const has = (id, text) => assert.ok(pack[id]?.clips.some(c => c.text === text), `${id}: ${text}`);
+  const lumi = constant('lumiLines');
+  for (const text of [lumi.hello, lumi.snow, lumi.tip, lumi.perfect, ...Object.values(lumi.hints)]) has('fairy', text);
+  for (const scene of Object.values(constant('pairScenes'))) for (const [id, text] of scene) has(id, text);
+  for (const [id, text] of Object.entries(constant('blessings'))) has(id, text);
+  for (const [, santaLine] of Object.values(constant('routeInfo'))) has('santa', santaLine);
+});

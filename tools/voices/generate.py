@@ -56,7 +56,11 @@ meter = pyln.Meter(SR)
 
 
 def tts_text(t):
-    return cc.convert(t).replace('著', '着').replace('Ho Ho Ho', '吼吼吼')
+    s = cc.convert(t).replace('著', '着').replace('Ho Ho Ho', '吼吼吼')
+    # homophones for words the frontend misreads: 数 (count) shǔ, 落下 luò, 最长 cháng, 那只 zhī
+    for a, b in (('上数', '上暑'), ('下数', '下暑'), ('步数', '步暑'), ('落下', '洛下'), ('最长', '最常'), ('那只', '那支')):
+        s = s.replace(a, b)
+    return s
 
 
 def phonemes(t):

@@ -4,7 +4,14 @@
 
 ## 內建角色語音（開源模型）
 
-voices/ 內的 23 份音檔共 103 句台詞，涵蓋 10 位居民、12 位訪客的台詞與角色間對話，以及雪橇鈴聲旁白。這些音檔都以開源語音合成模型 [Kokoro-82M v1.1-zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh)（Apache-2.0）離線生成。Kokoro 的中文聲線來自龍貓數據（LongMaoData）免費授權的 100 位專業錄音者。執行模型使用 [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx)（MIT），拼音與聲調轉換使用 misaki（Apache-2.0）。
+voices/ 內的 23 份音檔共 151 句台詞，涵蓋以下內容：
+- 10 位居民與 12 位訪客的台詞
+- 角色之間的 14 組對話
+- 露米在空中給的點燈提示
+- 每位訪客的祝福，以及聖誕老人依路線說的祝福開場白
+- 雪橇鈴聲旁白
+
+這些音檔都以開源語音合成模型 [Kokoro-82M v1.1-zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh)（Apache-2.0）離線生成。Kokoro 的中文聲線來自龍貓數據（LongMaoData）免費授權的 100 位專業錄音者。執行模型使用 [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx)（MIT），拼音與聲調轉換使用 misaki（Apache-2.0）。
 
 選角依各角色的職業與個性決定：
 
@@ -36,7 +43,7 @@ voices/ 內的 23 份音檔共 103 句台詞，涵蓋 10 位居民、12 位訪�
 
 重新生成：見 tools/voices/generate.py 開頭說明。該腳本處理以下事項：
 - 以 OpenCC 轉成簡體後再取拼音。
-- 修正多音字，例如「也得」「我得」「你得」的「得」讀 děi，「著」讀 zhe。
+- 修正多音字，例如「也得」「我得」「你得」的「得」讀 děi，「著」讀 zhe，「往上數」的「數」讀 shǔ。
 - 以 Praat 調整共振峰與音高。
 - 將響度統一為 −18 LUFS，再合併成 56 kbps MP3 並寫出索引。
 
