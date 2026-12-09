@@ -4,12 +4,13 @@
 
 ## 內建角色語音（開源模型）
 
-voices/ 內的 23 份音檔共 151 句台詞，涵蓋以下內容：
+voices/ 內的 25 份音檔共 170 句台詞，涵蓋以下內容：
 - 10 位居民與 12 位訪客的台詞
 - 角色之間的 14 組對話
 - 露米在空中給的點燈提示
 - 每位訪客的祝福，以及聖誕老人依路線說的祝福開場白
 - 雪橇鈴聲旁白
+- 彩蛋「暴走樹精」的台詞、每位訪客的戰鬥口號，以及勝負旁白
 
 這些音檔都以開源語音合成模型 [Kokoro-82M v1.1-zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh)（Apache-2.0）離線生成。Kokoro 的中文聲線來自龍貓數據（LongMaoData）免費授權的 100 位專業錄音者。執行模型使用 [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx)（MIT），拼音與聲調轉換使用 misaki（Apache-2.0）。
 
@@ -40,6 +41,8 @@ voices/ 內的 23 份音檔共 151 句台詞，涵蓋以下內容：
 | 歌手・諾菈 | zf_049 | 抒情、音域寬 |
 | 小熊・可可 | zm_095 | 柔和年輕 |
 | 雪橇上的鈴鐺 | zf_008 | 清亮旁白 |
+| 小鎮旁白 | zf_008 | 清亮旁白 |
+| 暴走樹精 | zm_098 | 共振峰大幅下移、低沉回聲 |
 
 重新生成：見 tools/voices/generate.py 開頭說明。該腳本處理以下事項：
 - 以 OpenCC 轉成簡體後再取拼音。
@@ -81,7 +84,7 @@ tools/voices/asr_check.py 用開源語音辨識模型 SenseVoice 回聽每一句
 
 ## 角色 ID
 
-居民 house_01 至 house_10；訪客 yeti, elf, deer, fox, fairy, snowman, santa, baker, penguin, rabbit, caroler, bear；旁白 sleigh（雪橇上的鈴鐺）。
+居民 house_01 至 house_10；訪客 yeti, elf, deer, fox, fairy, snowman, santa, baker, penguin, rabbit, caroler, bear；旁白 sleigh（雪橇上的鈴鐺）、narrator（小鎮旁白）；彩蛋 treant（暴走樹精）。
 
 ## 參考與權利
 

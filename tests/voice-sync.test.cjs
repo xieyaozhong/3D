@@ -111,7 +111,7 @@ function harness() {
     arkCursor: {},
     cast: {}, defaultCast: { sex: 'f', slot: 0, pitch: 1, rate: 1, style: '柔和' },
     bgm: { volume: 0.62, pause() { this.paused = true; } },
-    master: { gain: { value: 0.4 } }, playing: true,
+    master: { gain: { value: 0.4 } }, playing: true, battle: { active: false },
   });
   // Defining unrelated top-level functions is harmless; this also includes small
   // shared caption helpers without duplicating production logic in the harness.
@@ -483,4 +483,28 @@ test('every guide line, pair scene, blessing and route opening has a recorded cl
   for (const scene of Object.values(constant('pairScenes'))) for (const [id, text] of scene) has(id, text);
   for (const [id, text] of Object.entries(constant('blessings'))) has(id, text);
   for (const [, santaLine] of Object.values(constant('routeInfo'))) has('santa', santaLine);
+  for (const text of Object.values(constant('spiritLines'))) has('treant', text);
+  for (const text of Object.values(constant('narratorLines'))) has('narrator', text);
+  for (const [id, text] of Object.entries(constant('battleCries'))) has(id, text);
+});
+
+test('easter egg: only 100 tree taps in a row, without a long pause, wake the tree spirit', () => {
+  let now = 0, woke = 0, drops = 0;
+  const ctx = vm.createContext({
+    Math, performance: { now: () => now }, streak: { n: 0, at: 0 }, battle: { active: false, ending: null, shake: 0 },
+    drop: () => drops++, awakenSpirit: () => woke++, toast() {}, $: () => ({ textContent: '' }),
+  });
+  vm.runInContext(functionSource('treeTap'), ctx);
+  for (let i = 0; i < 99; i++) { now += 300; ctx.treeTap(); }
+  assert.equal(woke, 0);
+  now += 5000;
+  ctx.treeTap();
+  assert.equal(ctx.streak.n, 1, 'a long pause restarts the count');
+  for (let i = 0; i < 99; i++) { now += 300; ctx.treeTap(); }
+  assert.equal(woke, 1);
+  assert.equal(drops, 199);
+  assert.equal(ctx.streak.n, 0);
+  ctx.battle.active = true;
+  ctx.treeTap();
+  assert.equal(drops, 199, 'no gifts fall from the spirit during the fight');
 });

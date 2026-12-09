@@ -44,6 +44,8 @@ CAST = {
     'caroler': dict(voice='zf_049', speed=.92, style='優雅抒情的歌手'),
     'bear': dict(voice='zm_095', speed=.9, formant=1.08, pitch=185, range=.9, style='柔軟溫和的小熊'),
     'sleigh': dict(voice='zf_008', speed=1.0, style='雪橇鈴聲旁白'),
+    'narrator': dict(voice='zf_008', speed=.96, style='小鎮旁白'),
+    'treant': dict(voice='zm_098', speed=.8, formant=.8, pitch=70, range=1.35, fx='rumble', style='暴走的樹精'),
 }
 # Polyphones the frontend reads wrongly here: 得 meaning "must" is děi.
 OVERRIDES = [('也得让', 'ㄝ3/ㄉㄜ5/', 'ㄝ3/ㄉㄟ3/'), ('我得帮忙', '我3/ㄉㄜ5/', '我3/ㄉㄟ3/'), ('你得等', 'ㄋㄧ3/ㄉㄜ5/', 'ㄋㄧ3/ㄉㄟ3/')]
@@ -97,6 +99,15 @@ def sparkle(a):
     return out
 
 
+def rumble(a):
+    # A big hollow body for the tree spirit: low, close echoes.
+    out = np.concatenate([a, np.zeros(int(.3 * SR), np.float32)])
+    for delay, gain in ((.028, .35), (.061, .22), (.11, .12)):
+        d = int(delay * SR)
+        out[d:d + len(a)] += a * gain
+    return out
+
+
 def normalise(a):
     loud = meter.integrated_loudness(a.astype(np.float64))
     a = pyln.normalize.loudness(a.astype(np.float64), loud, -18.0)
@@ -120,7 +131,10 @@ def main():
                 'characters': {}}
     report = []
     gap = np.zeros(int(.4 * SR), np.float32)
+    only = set(sys.argv[2].split(',')) if len(sys.argv) > 2 else None
     for cid, items in by_char.items():
+        if only and cid not in only:
+            continue
         c = CAST[cid]
         parts, clips, t = [], [], 0.0
         for i, l in enumerate(items):
@@ -130,6 +144,8 @@ def main():
             a = trim(shape(a, c))
             if c.get('fx') == 'sparkle':
                 a = sparkle(a)
+            elif c.get('fx') == 'rumble':
+                a = rumble(a)
             a = normalise(a)
             sf.write(f'{OUT}/clips/{cid}_{i + 1:02d}.wav', a, SR)
             start = t
